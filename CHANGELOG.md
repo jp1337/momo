@@ -9,6 +9,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Security
 
+- **Alexa account linking:** the `redirect_uri` allowlist compared a string prefix, so a link to
+  `https://layla.amazon.com.example.org/…` passed and a signed-in user who opened it handed a
+  read-write API key to that host. The parsed origin must now match exactly.
 - **Outbound requests:** ntfy servers and webhooks on private, loopback or link-local addresses
   are refused by default; signed-in users could otherwise make the server call its own network and
   read part of the answers from their history. Instances that deliberately use LAN targets set

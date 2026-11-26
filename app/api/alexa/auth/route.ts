@@ -57,10 +57,21 @@ export async function GET(request: NextRequest) {
     return new Response("Bad Request: redirect_uri is required", { status: 400 });
   }
 
-  // Only redirect to verified Amazon Alexa callback domains
-  const isAlexaDomain = ALEXA_REDIRECT_DOMAINS.some((domain) =>
-    redirectUri.startsWith(domain)
-  );
+  // Only redirect to verified Amazon Alexa callback origins. Compare the parsed
+  // origin exactly: a string prefix let https://layla.amazon.com.evil.tld/ and
+  // https://layla.amazon.com@evil.tld/ through, and this response carries a
+  // read-write API key in the fragment.
+  let parsedRedirect: URL | null = null;
+  try {
+    parsedRedirect = new URL(redirectUri);
+  } catch {
+    parsedRedirect = null;
+  }
+  const isAlexaDomain =
+    parsedRedirect !== null &&
+    parsedRedirect.username === "" &&
+    parsedRedirect.password === "" &&
+    ALEXA_REDIRECT_DOMAINS.includes(parsedRedirect.origin);
   if (!isAlexaDomain) {
     return new Response(
       "Bad Request: redirect_uri must point to an Amazon Alexa callback domain",
