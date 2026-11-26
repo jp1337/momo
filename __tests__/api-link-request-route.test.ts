@@ -122,5 +122,10 @@ describe("POST /api/auth/link-request", () => {
     const body = await res.json() as { token: string };
     expect(typeof body.token).toBe("string");
     expect(body.token.length).toBeGreaterThan(0);
+    // Binds the token to this browser for link-callback
+    const cookie = res.headers.get("set-cookie") ?? "";
+    expect(cookie).toContain(`momo_link_token=${body.token}`);
+    expect(cookie).toMatch(/HttpOnly/);
+    expect(cookie).toMatch(/Path=\/api\/auth\/link-callback/);
   });
 });

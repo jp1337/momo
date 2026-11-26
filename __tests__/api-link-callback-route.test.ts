@@ -29,17 +29,23 @@ vi.mock("next/navigation", () => ({
 
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { accounts, linkingRequests } from "@/lib/db/schema";
+import { accounts, linkingRequests, users } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 import { GET } from "@/app/api/auth/link-callback/route";
 import { createTestUser, createTestTask } from "./helpers/fixtures";
 
 const mockAuth = vi.mocked(auth);
 
-function makeRequest(token?: string): Request {
+/**
+ * @param cookieToken - the momo_link_token cookie the browser sends; defaults to
+ *   the token itself (the browser that started the linking). null = no cookie.
+ */
+function makeRequest(token?: string, cookieToken: string | null | undefined = token): Request {
   const url = token
     ? `http://localhost/api/auth/link-callback?token=${token}`
     : "http://localhost/api/auth/link-callback";
-  return new Request(url, { method: "GET" });
+  const headers: Record<string, string> = cookieToken ? { cookie: `momo_link_token=${cookieToken}` } : {};
+  return new Request(url, { method: "GET", headers });
 }
 
 async function createLinkRequest(userId: string, provider = "github"): Promise<string> {
@@ -65,6 +71,25 @@ describe("GET /api/auth/link-callback", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAuth.mockResolvedValue(null as never);
+  });
+
+  it("refuses a token arriving in a browser that did not request it (no merge, no delete)", async () => {
+    const attacker = await createTestUser();
+    const victim = await createTestUser();
+    const token = await createLinkRequest(attacker.id);
+    mockAuth.mockResolvedValue({ user: { id: victim.id } } as never);
+
+    for (const cookie of [null, "00000000-0000-0000-0000-000000000000"]) {
+      let target = "";
+      try {
+        await GET(makeRequest(token, cookie) as never);
+      } catch (err) {
+        target = extractRedirectUrl(err);
+      }
+      expect(target).toBe("/settings?link-error=expired");
+    }
+    const [victimRow] = await db.select().from(users).where(eq(users.id, victim.id));
+    expect(victimRow).toBeDefined();
   });
 
   it("redirects to missing_token when no token query param is provided", async () => {

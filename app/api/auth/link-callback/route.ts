@@ -35,6 +35,15 @@ export async function GET(request: Request) {
     redirect("/settings?link-error=missing_token");
   }
 
+  // The token must come back to the browser that asked for it. Without this,
+  // anyone could hand their own callback URL to a freshly signed-up user: that
+  // user's OAuth login would be moved onto the attacker's account and their own
+  // account deleted. link-request sets this cookie (httpOnly, 5 minutes).
+  const cookieToken = /(?:^|;\s*)momo_link_token=([^;]+)/.exec(request.headers.get("cookie") ?? "")?.[1];
+  if (cookieToken !== token) {
+    redirect("/settings?link-error=expired");
+  }
+
   // ── 1. Look up the linking request ────────────────────────────────────────
   const now = new Date();
   const [linkRequest] = await db
