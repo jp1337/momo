@@ -27,6 +27,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { serverEnv, clientEnv } from "@/lib/env";
 import { renderEmailTemplate } from "@/lib/email-templates";
 import { logNotification } from "@/lib/notification-log";
+import { assertPublicTarget } from "@/lib/outbound-target";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -94,6 +95,7 @@ class NtfyChannel implements NotificationChannel {
       body.tags = [payload.tag];
     }
 
+    await assertPublicTarget(this.serverUrl);
     const response = await fetch(this.serverUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -385,6 +387,7 @@ class WebhookChannel implements NotificationChannel {
       headers["X-Momo-Signature"] = `sha256=${sig}`;
     }
 
+    await assertPublicTarget(this.config.url);
     const response = await fetch(this.config.url, {
       method: "POST",
       headers,

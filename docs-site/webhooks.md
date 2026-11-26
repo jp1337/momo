@@ -58,6 +58,8 @@ The **HTTP Alert** is a delivery channel for Momo notifications — alongside We
 
 ### Example: Home Assistant
 
+> Home Assistant usually runs on your LAN. Momo refuses private addresses unless the instance sets `ALLOW_PRIVATE_NETWORK_TARGETS=true` (see [Environment variables](environment-variables.md)).
+
 {% raw %}
 ```yaml
 # configuration.yaml

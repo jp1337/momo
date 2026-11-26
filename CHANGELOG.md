@@ -7,6 +7,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Security
+
+- **Outbound requests:** ntfy servers and webhooks on private, loopback or link-local addresses
+  are refused by default; signed-in users could otherwise make the server call its own network and
+  read part of the answers from their history. Instances that deliberately use LAN targets set
+  `ALLOW_PRIVATE_NETWORK_TARGETS=true`.
+
 ### Added
 
 - **API docs:** Swagger UI now lists outbound webhooks (6 operations), push devices (3) and
