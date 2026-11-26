@@ -11,7 +11,7 @@ const { env, lookup } = vi.hoisted(() => ({
 vi.mock("@/lib/env", () => ({ serverEnv: env }));
 vi.mock("node:dns/promises", () => ({ lookup: (...a: unknown[]) => lookup(...a) }));
 
-import { assertPublicTarget, isNonPublicAddress, OutboundTargetError } from "@/lib/outbound-target";
+import { assertPublicTarget, fetchPublicTarget, isNonPublicAddress, OutboundTargetError } from "@/lib/outbound-target";
 
 describe("isNonPublicAddress", () => {
   it.each([
@@ -59,5 +59,29 @@ describe("assertPublicTarget", () => {
   it("allows private targets when the operator opts in", async () => {
     env.ALLOW_PRIVATE_NETWORK_TARGETS = true;
     await expect(assertPublicTarget("http://192.168.1.20:8123/api/webhook/x")).resolves.toBeUndefined();
+  });
+});
+
+describe("fetchPublicTarget", () => {
+  beforeEach(() => {
+    env.ALLOW_PRIVATE_NETWORK_TARGETS = false;
+    lookup.mockReset().mockResolvedValue([{ address: "93.184.215.14", family: 4 }]);
+  });
+
+  it("does not follow a redirect, so a public host cannot bounce to a private one", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 307, headers: { location: "http://127.0.0.1/" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fetchPublicTarget("https://public.example/hook", { method: "POST" })).rejects.toThrow(/redirect/);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ redirect: "manual" });
+    vi.unstubAllGlobals();
+  });
+
+  it("refuses a private target before fetching", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fetchPublicTarget("http://10.0.0.1/", { method: "POST" })).rejects.toThrow(OutboundTargetError);
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });

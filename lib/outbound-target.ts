@@ -94,3 +94,23 @@ export async function assertPublicTarget(url: string): Promise<void> {
     );
   }
 }
+
+/**
+ * fetch() for user-supplied URLs: checks the target, then sends with
+ * redirects off. Following a redirect would let a public host bounce the
+ * request to a private one after the check; a POST to a notification or
+ * webhook endpoint has no business redirecting, so any 3xx is an error.
+ *
+ * @param url - the target URL
+ * @param init - fetch options; `redirect` is always "manual"
+ * @returns the response (never a 3xx)
+ * @throws OutboundTargetError for a non-public target or a redirect
+ */
+export async function fetchPublicTarget(url: string, init: RequestInit): Promise<Response> {
+  await assertPublicTarget(url);
+  const response = await fetch(url, { ...init, redirect: "manual" });
+  if (response.status >= 300 && response.status < 400) {
+    throw new OutboundTargetError(`Target answered with a redirect (${response.status}), which is not followed`);
+  }
+  return response;
+}

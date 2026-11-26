@@ -69,7 +69,9 @@ vi.mock("@/lib/email-templates", () => ({
 // Stub notification-log so logNotification calls never hit the DB in these tests
 // These tests are about request shapes; the target guard has its own suite
 // (__tests__/outbound-target.test.ts) and would try to resolve example hosts.
-vi.mock("@/lib/outbound-target", () => ({ assertPublicTarget: vi.fn() }));
+vi.mock("@/lib/outbound-target", () => ({
+  fetchPublicTarget: (url: string, init: RequestInit) => fetch(url, init),
+}));
 
 vi.mock("@/lib/notification-log", () => ({
   logNotification: vi.fn(),
