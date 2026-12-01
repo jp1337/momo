@@ -6,9 +6,8 @@ name: PR Gate
 #
 # The lint and build jobs deliberately duplicate the equivalent jobs in
 # build-and-publish.yml. That is not redundancy to clean up — build-and-publish
-# gates *publishing* an image and cannot be given a pull_request trigger,
-# because its deploy job runs on a self-hosted intranet runner in a public repo
-# (see the security note there). So the same commands need a second home on a
+# gates *publishing* an image with registry secrets and cannot be given a
+# pull_request trigger. So the same commands need a second home on a
 # hosted runner to gate *merging*.
 #
 # Everything here must stay safe to run on an untrusted fork PR: hosted runners
