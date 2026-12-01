@@ -2,9 +2,11 @@ name: Build & Publish
 
 # Triggers on every push to main and on version tags (e.g. v1.2.3).
 #
-# This workflow gates *publishing*, not merging, and it cannot gate merging: it
-# must never gain a pull_request trigger (see the security note on the deploy
-# job below). The merge gate is test.yml — "PR Gate" — which runs the same lint
+# This workflow gates *publishing*, not merging: it pushes to the registries with
+# secrets, so it must never gain a pull_request trigger. There is no deploy job
+# and no self-hosted runner any more (since 2026-12-01): the production host pulls
+# the published minor tag by digest via a Renovate PR in its own config repo. The
+# merge gate is test.yml — "PR Gate" — which runs the same lint
 # and build commands on a hosted runner and is what the required status checks
 # on main point at.
 #
@@ -293,116 +295,3 @@ jobs:
           wait $PID_DH   || CODE=$((CODE + $?))
           wait $PID_QUAY || CODE=$((CODE + $?))
           exit $CODE
-
-  # After the multi-arch manifest is published, trigger an immediate Watchtower update
-  # on the intranet server so the new image is rolled out.
-  #
-  # Runs on RELEASE TAGS only, not on main-branch pushes. The instance tracks the
-  # minor series tag (ghcr.io/jp1337/momo:0.7, set as docker_momo_version in the
-  # wdk-ansible repo), which the metadata step below publishes from a v* tag —
-  # a plain push to main moves :latest and :sha-… and nothing the instance follows.
-  # Firing this job there would poll for a swap that was never going to happen.
-  #
-  # Until 2026-08-28 the job ran on main and the POST was a no-op with HTTP 200:
-  # Watchtower on that host is label-scoped and the momo container carried no
-  # com.centurylinklabs.watchtower.enable label, so every request was accepted and
-  # nothing was swapped. The label now exists (wdk-ansible#64) — which is what makes
-  # this job meaningful rather than decorative.
-  #
-  # ⚠️ SECURITY: this repo is public and this job runs on a self-hosted runner.
-  # The whole workflow only triggers on push:main/tags (direct push only — merges
-  # are now gated by branch protection). NEVER add a `pull_request` or
-  # `pull_request_target` trigger to this workflow, or to any job that runs on
-  # `self-hosted` — that turns any fork PR into arbitrary code execution on the
-  # intranet runner. Splitting the deploy job into its own workflow would not
-  # make it safe either; the trigger is the hazard, not the file boundary.
-  #
-  # If you came here to make lint or build run on pull requests: they already do,
-  # in test.yml ("PR Gate"), on a hosted runner. Add the check there, not here.
-  deploy:
-    needs: [merge]
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: [self-hosted, intranet]
-    permissions: {}
-    # Job-scoped only — never at workflow level: cancelling `build` or
-    # `merge` mid-manifest-push would be worse than a stale rollout gate.
-    # Two releases cut in quick succession would otherwise leave the older
-    # run polling for a commit the instance has already moved past, burning
-    # its full ten minutes and failing on a rollout that in fact worked.
-    concurrency:
-      group: deploy-${{ github.ref }}
-      cancel-in-progress: true
-    steps:
-      - name: Trigger Watchtower update
-        run: |
-          curl -sf -X POST \
-            -H "Authorization: Bearer ${{ secrets.WATCHTOWER_API_TOKEN }}" \
-            "http://watchtower:8085/v1/update?image=ghcr.io/jp1337/momo"
-
-      # Watchtower antwortet mit 200, sobald es die Anfrage angenommen hat —
-      # nicht, wenn der Container tatsaechlich getauscht ist. Ohne diesen
-      # Schritt ist "deploy: success" eine Aussage ueber einen HTTP-Status,
-      # nicht ueber den Rollout. Genau so lief es bis zum 2026-08-28: jeder
-      # POST wurde angenommen, und live stand weiter 0.6.0.
-      #
-      # Verglichen wird der COMMIT, nicht die package.json-Version. Seit der
-      # Job auf Release-Tags laeuft, wuerde `version` zwar unterscheiden —
-      # `commit` ist trotzdem schaerfer: es erkennt auch ein neu gebautes
-      # Image unter derselben Version (Tag geloescht und neu gesetzt), wo ein
-      # Versionsvergleich sofort gruen waere. github.sha wird als MOMO_COMMIT
-      # ins Image gebacken (siehe Dockerfile, runner-Stufe) und vom laufenden
-      # Prozess ueber /api/health.commit ausgegeben.
-      #
-      # Dieser Job laeuft auf dem self-hosted Intranet-Runner (siehe oben) —
-      # ob der die oeffentliche URL erreicht, ist nicht garantiert. Deshalb
-      # zuerst ROLLOUT_HEALTH_URL (Repository-Variable), dann
-      # NEXT_PUBLIC_APP_URL, erst dann der oeffentliche Fallback. Ist der
-      # Intranet-Runner vom Zugriff auf momotask.app abgeschnitten, setze
-      # ROLLOUT_HEALTH_URL auf die intern erreichbare Adresse derselben
-      # Instanz (z. B. http://momo:3000 oder eine interne DNS-Adresse) —
-      # unter "Settings" -> "Secrets and variables" -> "Actions" ->
-      # "Variables".
-      #
-      # WICHTIG: Der Wert MUSS das Schema tragen. Stand die Variable auf
-      # "momotask.app", faellt curl auf http zurueck, nginx antwortet mit
-      # einer 301-HTML-Seite, `sed` findet kein commit — und der Schritt
-      # laeuft in seine vollen zehn Minuten, egal wie sauber der Rollout war.
-      #
-      # Der Schritt bleibt blockierend: ein Verifikationsschritt,
-      # der bei Netzwerkproblemen durchfaellt, ist kein Verifikationsschritt
-      # mehr, wenn man ihn deshalb ignoriert.
-      - name: Verify the rollout actually happened
-        env:
-          APP_URL: ${{ vars.ROLLOUT_HEALTH_URL || vars.NEXT_PUBLIC_APP_URL || 'https://momotask.app' }}
-          EXPECTED: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          # ${APP_URL%/} strips a trailing slash — otherwise a
-          # ROLLOUT_HEALTH_URL set with one produces "…//api/health".
-          url="${APP_URL%/}"
-          for attempt in $(seq 1 30); do
-            # No `-f`: this gate asks "was the container swapped?", not "is
-            # the app healthy?" — a 503 whose body carries a matching commit
-            # means the swap happened; a DB outage is a different watchdog's
-            # alarm. `-f` would make curl print nothing and exit 22 on that
-            # 503, so the commit never reaches sed and the loop misreads a
-            # healthy rollout as a stuck one. Without `-f`, the `sed` match
-            # itself is the validity check: a proxy error page (e.g. HTML
-            # 502) yields no match, `got` stays empty, and the loop retries.
-            # --max-time 10 bounds a hung connection so one bad attempt
-            # cannot stall the whole gate.
-            # The `|| echo '?'` neutralises `set -e` for this one command:
-            # a transient curl failure must retry, not abort the job.
-            got="$(curl -s --max-time 10 "$url/api/health" | sed -n 's/.*"commit":"\([^"]*\)".*/\1/p' || echo '?')"
-            if [ "$got" = "$EXPECTED" ]; then
-              echo "Rollout bestaetigt nach ${attempt} Versuch(en): $got"
-              exit 0
-            fi
-            echo "Versuch $attempt: laeuft Commit $got, erwartet $EXPECTED"
-            if [ "$attempt" -lt 30 ]; then
-              sleep 20
-            fi
-          done
-          echo "Rollout nicht bestaetigt: /api/health meldet weiter einen anderen Commit."
-          echo "Watchtower hat die Anfrage angenommen, den Container aber nicht getauscht."
-          exit 1
