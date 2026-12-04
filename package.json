@@ -92,7 +92,7 @@
     "@vitest/ui": "^5.0.0",
     "drizzle-kit": "^0.31.10",
     "eslint": "^10",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.0",
     "intl-messageformat": "^12.2.1",
     "npm-check-updates": "^23",
     "tailwindcss": "^4",
