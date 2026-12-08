@@ -7,6 +7,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Security
+
+- **Account linking:** the link callback accepted its token in any browser. A link sent to a new
+  user could move their sign-in onto someone else's account. The token is now bound to the browser
+  that started the linking.
+- **Alexa account linking:** the `redirect_uri` allowlist compared a string prefix, so a link to
+  `https://layla.amazon.com.example.org/…` passed and a signed-in user who opened it handed a
+  read-write API key to that host. The parsed origin must now match exactly.
+- **Outbound requests:** ntfy servers and webhooks on private, loopback or link-local addresses
+  are refused by default; signed-in users could otherwise make the server call its own network and
+  read part of the answers from their history. Instances that deliberately use LAN targets set
+  `ALLOW_PRIVATE_NETWORK_TARGETS=true`.
+
 ### Added
 
 - **API docs:** Swagger UI now lists outbound webhooks (6 operations), push devices (3) and

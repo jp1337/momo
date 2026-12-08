@@ -113,5 +113,15 @@ export async function POST(request: Request) {
     })
     .returning({ id: linkingRequests.id });
 
-  return Response.json({ token: linkRequest.id });
+  // Binds the token to this browser; link-callback refuses it anywhere else.
+  // SameSite=Lax still sends it on the provider's top-level redirect back.
+  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
+  return Response.json(
+    { token: linkRequest.id },
+    {
+      headers: {
+        "Set-Cookie": `momo_link_token=${linkRequest.id}; Path=/api/auth/link-callback; Max-Age=300; HttpOnly; SameSite=Lax${secure}`,
+      },
+    },
+  );
 }

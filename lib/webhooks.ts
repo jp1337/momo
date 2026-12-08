@@ -26,6 +26,7 @@ import { db } from "@/lib/db";
 import { webhookEndpoints, webhookDeliveries } from "@/lib/db/schema";
 import { eq, and, count, lt, desc } from "drizzle-orm";
 import { encryptSecret, decryptSecret } from "@/lib/utils/crypto";
+import { fetchPublicTarget } from "@/lib/outbound-target";
 import type {
   CreateWebhookEndpointInput,
   UpdateWebhookEndpointInput,
@@ -442,7 +443,7 @@ async function deliverToEndpoint(
     );
 
     try {
-      const response = await fetch(ep.url, {
+      const response = await fetchPublicTarget(ep.url, {
         method: "POST",
         headers,
         body,

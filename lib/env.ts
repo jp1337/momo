@@ -134,6 +134,16 @@ const serverEnvSchema = z.object({
       "Set to true to disable the GitHub Releases update check. Useful for air-gap / offline installations where outbound internet access is restricted."
     ),
 
+  // Outbound requests to user-supplied URLs (ntfy server, webhooks)
+  ALLOW_PRIVATE_NETWORK_TARGETS: z
+    .preprocess(
+      (val) => (val === "true" ? true : val === "false" ? false : undefined),
+      z.boolean().optional().default(false)
+    )
+    .describe(
+      "Set to true to let users send notifications and webhooks to private, loopback and link-local addresses (e.g. a LAN ntfy or Home Assistant). Leave false on instances with untrusted users: otherwise anyone signed in can make the server probe its own network."
+    ),
+
   // E2E Testing (never set in production)
   PLAYWRIGHT_TEST_PASSWORD: emptyToUndefined.describe(
     "Password for the test-only credentials provider used in Playwright E2E tests. Never set in production."
