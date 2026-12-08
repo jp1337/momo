@@ -7,15 +7,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-08
+
+> **Upgrade:** Momo now refuses ntfy servers and webhooks on private, loopback or link-local
+> addresses. Instances that send to a LAN target (local ntfy, Home Assistant) set
+> `ALLOW_PRIVATE_NETWORK_TARGETS=true` before updating.
+
 ### Security
 
-- **Account linking:** the link callback accepted its token in any browser. A link sent to a new
+- **Account linking** ([GHSA-hr8w-3mwm-q736](https://github.com/jp1337/momo/security/advisories/GHSA-hr8w-3mwm-q736)): the link callback accepted its token in any browser. A link sent to a new
   user could move their sign-in onto someone else's account. The token is now bound to the browser
   that started the linking.
-- **Alexa account linking:** the `redirect_uri` allowlist compared a string prefix, so a link to
+- **Alexa account linking** ([GHSA-g45f-p626-jxfw](https://github.com/jp1337/momo/security/advisories/GHSA-g45f-p626-jxfw)): the `redirect_uri` allowlist compared a string prefix, so a link to
   `https://layla.amazon.com.example.org/…` passed and a signed-in user who opened it handed a
   read-write API key to that host. The parsed origin must now match exactly.
-- **Outbound requests:** ntfy servers and webhooks on private, loopback or link-local addresses
+- **Outbound requests** ([GHSA-9m2p-4jj6-gp93](https://github.com/jp1337/momo/security/advisories/GHSA-9m2p-4jj6-gp93)): ntfy servers and webhooks on private, loopback or link-local addresses
   are refused by default; signed-in users could otherwise make the server call its own network and
   read part of the answers from their history. Instances that deliberately use LAN targets set
   `ALLOW_PRIVATE_NETWORK_TARGETS=true`.
@@ -31,6 +37,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **Dependencies:** Next.js 16.5.1, motion 15, glob 15, next-intl 4.16.4, Radix UI patches,
+  typescript-eslint 8.75.0, eslint-config-next 16.5.1.
 - **Alexa Skill:** The Lambda now has its own lint config and a CI job (typecheck, lint, build on
   Node 24). Before, its lint fell back to the Next.js rules, and no pull request ever built it.
 - **CI:** The Playwright end-to-end suite now runs on every pull request against a production
