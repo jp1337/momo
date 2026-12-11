@@ -7,6 +7,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-11
+
+### Security
+
+- **Node.js 26.15.0:** the image is rebuilt on the Node.js security release of 2026-12-09 (four
+  high-severity fixes in http2, TLS and crypto, among them CVE-2026-143941 and CVE-2026-143942).
+  0.11.1 ran Node.js 26.14.0.
+
+### Changed
+
+- Dependencies: motion 15.0.2, @types/node, @types/aws-lambda; CI runs Node.js 26.
+
 ## [0.11.1] - 2026-12-08
 
 > **Upgrade:** Momo now refuses ntfy servers and webhooks on private, loopback or link-local
