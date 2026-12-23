@@ -93,7 +93,7 @@
     "drizzle-kit": "^0.31.10",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
-    "intl-messageformat": "^12.2.1",
+    "intl-messageformat": "^13.0.0",
     "npm-check-updates": "^23",
     "tailwindcss": "^4",
     "typescript": "^6",
