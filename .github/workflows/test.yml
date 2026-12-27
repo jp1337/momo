@@ -21,6 +21,29 @@ on:
     branches: [main]
 
 jobs:
+  # Mirror the production build without granting PRs access to Pages.
+  docs:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+          working-directory: docs-site
+
+      - name: Build with Jekyll
+        run: bundle exec jekyll build
+        working-directory: docs-site
+        env:
+          JEKYLL_ENV: production
+
   # Typecheck and lint. Mirrors the lint job in build-and-publish.yml, including
   # running both in parallel and summing the exit codes so a failure in either
   # one fails the job.

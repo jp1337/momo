@@ -1,4 +1,6 @@
 source "https://rubygems.org"
 
+# Liquid 4 requires bigdecimal, which is no longer a default gem since Ruby 3.4.
+gem "bigdecimal"
 gem "jekyll", "~> 4.3"
 gem "jekyll-seo-tag", "~> 2.8"

@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Restored the Jekyll docs build by declaring `bigdecimal` directly. Pull requests now run the production docs build without publishing.
+
 ## [0.11.2] - 2026-12-11
 
 ### Security
