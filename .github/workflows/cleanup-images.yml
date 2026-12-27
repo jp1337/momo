@@ -200,30 +200,45 @@ jobs:
           # and works with the same robot account credentials as docker login.
           QUAY_BASIC=$(echo -n "${QUAY_USERNAME}:${QUAY_TOKEN}" | base64 -w 0)
 
-          # Collect all sha- tags sorted newest-first (has_additional pagination)
-          SHA_TAGS=()
-          PAGE=1
-          while true; do
-            RESP=$(curl -sf \
-              "https://quay.io/api/v1/repository/jp1337/momo/tag/?limit=100&page=${PAGE}&onlyActiveTags=true" \
-              -H "Authorization: Basic ${QUAY_BASIC}")
-            mapfile -t PAGE_TAGS < <(echo "${RESP}" | jq -r '.tags[].name | select(startswith("sha-"))')
-            SHA_TAGS+=("${PAGE_TAGS[@]}")
-            [[ $(echo "${RESP}" | jq -r '.has_additional') != "true" ]] && break
-            PAGE=$((PAGE + 1))
-          done
+          # skopeo delete resolves tags to digests and removes EVERY alias.
+          # Run 50604260656 deleted 0.11.2 and 0.11 via sha-e48bb9e.
+          # Collect all active aliases across pages before deciding anything.
+          candidates() {
+            local page=1 resp
+            while true; do
+              resp=$(curl -fsS \
+                "https://quay.io/api/v1/repository/jp1337/momo/tag/?limit=100&page=${page}&onlyActiveTags=true" \
+                -H "Authorization: Basic ${QUAY_BASIC}") || return 1
+              jq -ce 'if (.has_additional | type) == "boolean" and (.tags | type) == "array"
+                      then .tags else error("invalid Quay page") end' <<<"$resp" || return 1
+              [[ $(jq -r '.has_additional' <<<"$resp") == true ]] || break
+              page=$((page + 1))
+            done | jq -sr --argjson keep "$KEEP" '
+              add
+              | if any(.[]; (.name | type) != "string" or (.name | length) == 0
+                       or (.start_ts | type) != "number"
+                       or (.manifest_digest | test("^sha256:[0-9a-f]{64}$") | not))
+                   or (unique_by(.name) | length) != length
+                then error("invalid or inconsistent Quay tags") else . end
+              | (map(select(.name | startswith("sha-")))
+                 | sort_by(.start_ts, .name) | reverse | .[$keep:] | map(.name)) as $old
+              | group_by(.manifest_digest)[]
+              | select(all(.[]; .is_manifest_list == true and (.name as $n | $old | index($n) != null)))
+              | .[0].manifest_digest'
+          }
 
+          # Recheck before each deletion and pin the digest, never a mutable tag.
+          VICTIMS=$(candidates)
           DELETED=0
-          for i in "${!SHA_TAGS[@]}"; do
-            [[ $i -lt $KEEP ]] && continue
-            tag="${SHA_TAGS[$i]}"
-            if skopeo delete \
-              --creds "${QUAY_USERNAME}:${QUAY_TOKEN}" \
-              "docker://quay.io/jp1337/momo:${tag}"; then
-              echo "Deleted Quay.io: ${tag}"
-              DELETED=$((DELETED + 1))
-            else
-              echo "Failed to delete Quay.io: ${tag}" >&2
+          for digest in $VICTIMS; do
+            CURRENT=$(candidates)
+            if ! grep -Fxq "$digest" <<<"$CURRENT"; then
+              echo "Skipping changed Quay.io digest: $digest"
+              continue
             fi
+            skopeo delete --creds "${QUAY_USERNAME}:${QUAY_TOKEN}" \
+              "docker://quay.io/jp1337/momo@${digest}"
+            echo "Deleted Quay.io: $digest"
+            DELETED=$((DELETED + 1))
           done
-          echo "Quay.io: kept ${KEEP}, deleted ${DELETED} sha- tag(s)."
+          echo "Quay.io: protected newest ${KEEP} sha- tags, deleted ${DELETED} digest(s)."
