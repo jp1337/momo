@@ -7,9 +7,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-29
+
+### Security
+
+- **Next.js:** Updated from 16.5.1 to 16.5.3 ([#355](https://github.com/jp1337/momo/pull/355)). This includes the [16.5.2 security fixes](https://github.com/vercel/next.js/releases/tag/v16.5.2), including fixes for the image optimizer used by self-hosted Momo.
+
 ### Fixed
 
-- Restored the Jekyll docs build by declaring `bigdecimal` directly. Pull requests now run the production docs build without publishing.
+- Restored the Jekyll docs build by declaring `bigdecimal` directly. Pull requests now run the production docs build without publishing. ([#364](https://github.com/jp1337/momo/pull/364))
 
 ## [0.11.2] - 2026-12-11
 
@@ -1426,7 +1432,10 @@ Docstring der Route schon immer behauptet hat. `GET` bleibt unverändert.
 - Bought items shown with green left border and "Bought" badge
 - Discarded items shown with 50% opacity and strikethrough title
 
-[Unreleased]: https://github.com/jp1337/momo/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/jp1337/momo/compare/v0.11.3...HEAD
+[0.11.3]: https://github.com/jp1337/momo/compare/v0.11.2...v0.11.3
+[0.11.2]: https://github.com/jp1337/momo/compare/v0.11.1...v0.11.2
+[0.11.1]: https://github.com/jp1337/momo/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/jp1337/momo/compare/v0.10.4...v0.11.0
 [0.10.4]: https://github.com/jp1337/momo/compare/v0.10.3...v0.10.4
 [0.10.3]: https://github.com/jp1337/momo/compare/v0.10.2...v0.10.3
