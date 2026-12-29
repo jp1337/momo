@@ -164,7 +164,7 @@ test.describe("Tasks Page", () => {
     }
 
     // Page should not error regardless of checkbox interaction
-    await expect(page.locator("body")).not.toContainText(/500|Fehler/i);
+    await expectNoServerError(page);
 
     await deleteTask(request, task.id);
   });
@@ -239,8 +239,7 @@ test.describe("Tasks Page", () => {
     await page.waitForLoadState("networkidle");
 
     await expect(page.locator(`text="${title}"`)).toBeVisible({ timeout: 5000 });
-    // High priority badge should be somewhere in the task row area
-    await expect(page.locator("body")).not.toContainText(/500|Fehler/i);
+    await expectNoServerError(page);
 
     await deleteTask(request, task.id);
   });
