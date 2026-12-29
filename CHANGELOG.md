@@ -7,9 +7,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-29
+
+### Security
+
+- **Next.js:** Updated from 16.5.1 to 16.5.3 ([#355](https://github.com/jp1337/momo/pull/355)). This includes the [16.5.2 security fixes](https://github.com/vercel/next.js/releases/tag/v16.5.2), including fixes for the image optimizer used by self-hosted Momo.
+
 ### Fixed
 
-- Restored the Jekyll docs build by declaring `bigdecimal` directly. Pull requests now run the production docs build without publishing.
+- Restored the Jekyll docs build by declaring `bigdecimal` directly. Pull requests now run the production docs build without publishing. ([#364](https://github.com/jp1337/momo/pull/364))
 
 ## [0.11.2] - 2026-12-11
 
