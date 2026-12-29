@@ -26,14 +26,17 @@ The app is available at `http://localhost:3000`.
 
 ## Quality gates
 
-Every pull request must pass all four checks:
+Run these checks locally before opening a pull request:
 
 ```bash
-npm test              # integration test suite (real PostgreSQL)
-npm run check:i18n    # all translation keys exist in all 5 languages
-npx eslint .          # no lint errors
-npx tsc --noEmit      # no TypeScript errors
+npm test             # integration test suite (real PostgreSQL)
+npm run check:i18n    # check translation keys in all supported locales
+npm run lint         # ESLint
+npx tsc --noEmit      # TypeScript
+npm run build       # production build
 ```
+
+The [PR Gate](.github/workflows/test.yml) also runs Playwright end-to-end tests, builds the Alexa skill and builds the Jekyll docs in production mode without publishing them.
 
 ## Adding a feature
 
@@ -41,13 +44,13 @@ npx tsc --noEmit      # no TypeScript errors
 2. API routes are thin: validate input with Zod → call `lib/` → return response.
 3. Every exported function needs a JSDoc comment.
 4. New environment variables must be added to `.env.example` and `docs-site/environment-variables.md`.
-5. New user-facing copy needs keys in all five `messages/*.json` files (de/en/fr/es/nl). Run `npm run check:i18n` to verify.
+5. Add new user-facing copy to every `messages/*.json` file for the locales listed in [`i18n/locales.ts`](i18n/locales.ts). Run `npm run check:i18n` to verify.
 6. Update `CHANGELOG.md` under `[Unreleased]` for every user-facing or infrastructure change.
 
 ## Adding a translation
 
 1. Open `messages/en.json` and add the key in the correct namespace.
-2. Repeat for `de.json`, `fr.json`, `es.json`, `nl.json`.
+2. Repeat for the other locales listed in [`i18n/locales.ts`](i18n/locales.ts).
 3. Run `npm run check:i18n` — it should exit 0.
 
 ## Adding a test
