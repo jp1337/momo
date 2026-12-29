@@ -1432,7 +1432,10 @@ Docstring der Route schon immer behauptet hat. `GET` bleibt unverändert.
 - Bought items shown with green left border and "Bought" badge
 - Discarded items shown with 50% opacity and strikethrough title
 
-[Unreleased]: https://github.com/jp1337/momo/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/jp1337/momo/compare/v0.11.3...HEAD
+[0.11.3]: https://github.com/jp1337/momo/compare/v0.11.2...v0.11.3
+[0.11.2]: https://github.com/jp1337/momo/compare/v0.11.1...v0.11.2
+[0.11.1]: https://github.com/jp1337/momo/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/jp1337/momo/compare/v0.10.4...v0.11.0
 [0.10.4]: https://github.com/jp1337/momo/compare/v0.10.3...v0.10.4
 [0.10.3]: https://github.com/jp1337/momo/compare/v0.10.2...v0.10.3
