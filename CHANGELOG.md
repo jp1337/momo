@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Security
+
+- Use the patched `semver` 7.8.6 for the PWA build dependency without downgrading the PWA plugin.
+
 ## [0.11.3] - 2026-12-29
 
 ### Security
