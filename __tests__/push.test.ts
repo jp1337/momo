@@ -11,7 +11,33 @@
  * All vi.mock() calls are hoisted to the top of the file by Vitest.
  */
 
-import { vi, describe, it, expect, beforeEach } from "vitest";
+import { vi, aroundEach, describe, it, expect, beforeEach } from "vitest";
+
+// Keep the fixture and the real eligibility query on the same PostgreSQL NOW(),
+// even if a five-minute boundary passes between the two statements.
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+let transaction: Transaction | undefined;
+vi.mock("@/lib/db", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/db")>();
+  return {
+    get db() {
+      return transaction ?? actual.db;
+    },
+  };
+});
+
+aroundEach(async (runTest) => {
+  await db.transaction(async (tx) => {
+    transaction = tx;
+    try {
+      await runTest();
+    } finally {
+      transaction = undefined;
+    }
+  });
+});
+
+const utcTime = sql`(NOW() AT TIME ZONE 'UTC')::time`;
 
 // Mock web-push before any imports
 vi.mock("web-push", () => ({
@@ -66,7 +92,7 @@ process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY = "test-vapid-public-key";
 import * as webpush from "web-push";
 import { db } from "@/lib/db";
 import { pushSubscriptions, users } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   sendDailyQuestNotifications,
   sendStreakReminders,
@@ -126,17 +152,11 @@ async function createTestPushSubscription(
  * current 5-minute bucket so the time-bucket SQL condition matches.
  */
 async function enableNotificationsForUser(userId: string): Promise<void> {
-  const now = new Date();
-  const h = now.getUTCHours().toString().padStart(2, "0");
-  const m = Math.floor(now.getUTCMinutes() / 5) * 5;
-  const mStr = m.toString().padStart(2, "0");
-  const notificationTime = `${h}:${mStr}`;
-
   await db
     .update(users)
     .set({
       notificationEnabled: true,
-      notificationTime,
+      notificationTime: utcTime,
       morningBriefingEnabled: false,
       timezone: "UTC",
     })
@@ -166,22 +186,20 @@ describe("sendDailyQuestNotifications", () => {
   it("sends 0 notifications when the notification time does not match the current 5-min bucket", async () => {
     const user = await createTestUser();
     await createTestPushSubscription(user.id);
-    // Set notification time to 00:00 (almost certainly not now)
+    // Always outside the current bucket, including at midnight UTC.
     await db
       .update(users)
       .set({
         notificationEnabled: true,
-        notificationTime: "00:00",
+        notificationTime: sql`${utcTime} + interval '5 minutes'`,
         morningBriefingEnabled: false,
         timezone: "UTC",
       })
       .where(eq(users.id, user.id));
 
     const result = await sendDailyQuestNotifications();
-    // Unless it really is midnight UTC right now, 0 sends expected.
-    // If the minute happens to match, result.sent may be 1 — just verify no throw.
-    expect(typeof result.sent).toBe("number");
-    expect(typeof result.failed).toBe("number");
+    expect(mockSendNotification).not.toHaveBeenCalled();
+    expect(result).toEqual({ sent: 0, failed: 0 });
   });
 
   it("sends exactly 1 notification when user is fully eligible (matching time bucket)", async () => {
@@ -449,15 +467,12 @@ describe("sendPushNotification", () => {
  * reminder time set to the current 5-minute UTC bucket so the SQL check matches.
  */
 async function enableDueTodayForUser(userId: string): Promise<void> {
-  const now = new Date();
-  const h = now.getUTCHours().toString().padStart(2, "0");
-  const m = (Math.floor(now.getUTCMinutes() / 5) * 5).toString().padStart(2, "0");
   await db
     .update(users)
     .set({
       notificationEnabled: true,
       dueTodayReminderEnabled: true,
-      dueTodayReminderTime: `${h}:${m}`,
+      dueTodayReminderTime: utcTime,
       morningBriefingEnabled: false,
       timezone: "UTC",
     })
@@ -532,9 +547,6 @@ describe("sendDueTodayNotifications", () => {
     await createTestPushSubscription(user.id);
     await enableDueTodayForUser(user.id);
     // Override morningBriefingEnabled back to true after enableDueTodayForUser set it false
-    const now = new Date();
-    const h = now.getUTCHours().toString().padStart(2, "0");
-    const m = (Math.floor(now.getUTCMinutes() / 5) * 5).toString().padStart(2, "0");
     await db
       .update(users)
       .set({ morningBriefingEnabled: true })
@@ -545,10 +557,6 @@ describe("sendDueTodayNotifications", () => {
     const result = await sendDueTodayNotifications();
     expect(mockSendNotification).not.toHaveBeenCalled();
     expect(result.sent).toBe(0);
-
-    // Keep h/m in scope to satisfy the linter (they're used to build the time bucket above)
-    void h;
-    void m;
   });
 });
 
@@ -559,15 +567,12 @@ describe("sendDueTodayNotifications", () => {
  * reminder time set to the current 5-minute UTC bucket so the SQL check matches.
  */
 async function enableOverdueForUser(userId: string): Promise<void> {
-  const now = new Date();
-  const h = now.getUTCHours().toString().padStart(2, "0");
-  const m = (Math.floor(now.getUTCMinutes() / 5) * 5).toString().padStart(2, "0");
   await db
     .update(users)
     .set({
       notificationEnabled: true,
       overdueReminderEnabled: true,
-      overdueReminderTime: `${h}:${m}`,
+      overdueReminderTime: utcTime,
       morningBriefingEnabled: false,
       timezone: "UTC",
     })
@@ -664,15 +669,12 @@ describe("sendOverdueNotifications", () => {
  * Set up a user with all flags required for the recurring-due reminder.
  */
 async function enableRecurringDueForUser(userId: string): Promise<void> {
-  const now = new Date();
-  const h = now.getUTCHours().toString().padStart(2, "0");
-  const m = (Math.floor(now.getUTCMinutes() / 5) * 5).toString().padStart(2, "0");
   await db
     .update(users)
     .set({
       notificationEnabled: true,
       recurringDueReminderEnabled: true,
-      recurringDueReminderTime: `${h}:${m}`,
+      recurringDueReminderTime: utcTime,
       morningBriefingEnabled: false,
       timezone: "UTC",
     })
@@ -771,15 +773,12 @@ describe("sendWeeklyReviewNotifications", () => {
  * Set up a user with all flags required for the morning briefing.
  */
 async function enableMorningBriefingForUser(userId: string): Promise<void> {
-  const now = new Date();
-  const h = now.getUTCHours().toString().padStart(2, "0");
-  const m = (Math.floor(now.getUTCMinutes() / 5) * 5).toString().padStart(2, "0");
   await db
     .update(users)
     .set({
       notificationEnabled: true,
       morningBriefingEnabled: true,
-      morningBriefingTime: `${h}:${m}`,
+      morningBriefingTime: utcTime,
       timezone: "UTC",
     })
     .where(eq(users.id, userId));
@@ -799,7 +798,13 @@ describe("sendMorningBriefingNotifications", () => {
   it("sends a morning briefing notification when the user has an eligible subscription", async () => {
     const user = await createTestUser();
     await createTestPushSubscription(user.id);
-    await enableMorningBriefingForUser(user.id);
+    // The app clock can still be in the previous bucket when PostgreSQL selects recipients.
+    vi.setSystemTime(Date.now() - 5 * 60_000);
+    try {
+      await enableMorningBriefingForUser(user.id);
+    } finally {
+      vi.useRealTimers();
+    }
 
     const result = await sendMorningBriefingNotifications();
     expect(mockSendNotification).toHaveBeenCalledTimes(1);

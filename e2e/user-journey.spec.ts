@@ -70,7 +70,8 @@ test.describe("Task lifecycle", () => {
     page,
     request,
   }) => {
-    const title = `Quick Win Journey ${Date.now()}`;
+    // A title containing 500 is valid data, not a server error.
+    const title = `Quick Win Journey ${Date.now()}500`;
     const task = await createTask(request, title, { estimatedMinutes: 15 }); // 5 | 15 | 30 | 60 only; 10 was a 422
 
     await page.goto("/dashboard");
@@ -85,7 +86,7 @@ test.describe("Task lifecycle", () => {
     }
 
     // Dashboard must not error regardless
-    await expect(page.locator("body")).not.toContainText(/500|error/i);
+    await expectNoServerError(page);
 
     // Cleanup
     await deleteTask(request, task.id);
