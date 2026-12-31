@@ -233,7 +233,7 @@ Momo images are published to three registries on every release for redundancy:
 | Registry | Image |
 |---|---|
 | GitHub Container Registry | `ghcr.io/jp1337/momo` |
-| Docker Hub | `docker.io/jp1337/momo` |
+| Docker Hub | `docker.io/kermit1337/momo` |
 | Quay.io | `quay.io/jp1337/momo` |
 
 Pull from whichever is available:
@@ -241,7 +241,7 @@ Pull from whichever is available:
 ```bash
 docker pull ghcr.io/jp1337/momo:latest
 # or
-docker pull jp1337/momo:latest
+docker pull docker.io/kermit1337/momo:latest
 # or
 docker pull quay.io/jp1337/momo:latest
 ```
