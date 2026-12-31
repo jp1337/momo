@@ -65,6 +65,9 @@
     "@ducanh2912/next-pwa": {
       "semver": "7.8.6"
     },
+    "swagger-ui-react": {
+      "js-yaml": "4.3.3"
+    },
     "postcss": "^8.5.26",
     "serialize-javascript": "^7.1.0",
     "lodash": "4.18.1",

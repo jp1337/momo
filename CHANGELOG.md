@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Security
 
 - Use the patched `semver` 7.8.6 for the PWA build dependency without downgrading the PWA plugin.
+- Use the patched `js-yaml` 4.3.3 in the Swagger UI dependency tree.
 
 ## [0.11.3] - 2026-12-29
 
