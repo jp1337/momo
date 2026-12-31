@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Correct the Docker Hub image address in the installation instructions to `docker.io/kermit1337/momo`.
+
 ### Security
 
 - Use the patched `semver` 7.8.6 for the PWA build dependency without downgrading the PWA plugin.

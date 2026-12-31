@@ -406,7 +406,7 @@ bei jedem Release automatisch in drei Registries gepusht:
 | Registry | Image-URL | Beschreibung |
 |---|---|---|
 | **GitHub Container Registry** | `ghcr.io/jp1337/momo` | Primär (eng an GitHub Actions) |
-| **Docker Hub** | `jp1337/momo` | Weite Verbreitung, Fallback |
+| **Docker Hub** | `docker.io/kermit1337/momo` | Weite Verbreitung, Fallback |
 | **Quay.io** | `quay.io/jp1337/momo` | Red Hat-betrieben, stabiler Fallback |
 
 ### GitHub Actions Workflow
@@ -460,7 +460,7 @@ jobs:
         with:
           images: |
             ghcr.io/jp1337/momo
-            docker.io/jp1337/momo
+            docker.io/kermit1337/momo
             quay.io/jp1337/momo
           tags: |
             type=ref,event=branch
